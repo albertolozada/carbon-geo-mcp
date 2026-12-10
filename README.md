@@ -194,8 +194,8 @@ See [CHANGELOG.md](CHANGELOG.md).
 ├── data/sample/          synthetic, fictional sample data
 ├── docs/                 Spanish usage guide
 ├── notebooks/            demo notebook (Colab-ready)
-├── scripts/              sample data, preview map and banner generators
-└── outputs/maps/         figures used in this README
+├── scripts/              sample data, preview map, banner and demo GIF generators
+└── outputs/maps/         figures and animation used in this README
 ```
 
 ## Author
