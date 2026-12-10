@@ -14,6 +14,29 @@ Ask a chatbot "how many hectares does this project have?" and it will answer wit
 
 Can an AI assistant be trusted with the routine spatial checks of a REDD+, ARR or IFM validation or verification (areas, overlaps, plots, forest loss) if it is given proper tools and the same rules an auditor follows?
 
+## How it works
+
+```mermaid
+flowchart LR
+    U[Auditor's question] --> A[AI assistant<br/>MCP host]
+    A -- "tool call (stdio)" --> S[carbon-geo-mcp]
+    S --> R[plan_crs<br/>choose the CRS]
+    R --> G[GeoPandas, Shapely,<br/>PyProj, Rasterio]
+    F[(Local files<br/>gpkg, shp, tif)] --> G
+    C[(STAC catalog)] -. bbox and dates only .-> S
+    G --> J[Structured result:<br/>numbers, CRS used,<br/>missing and invalid data]
+    J --> A
+    A --> E[Answer with<br/>the evidence]
+```
+
+The server is read-only: it never writes files, and only the imagery search leaves the computer.
+
+## Demo
+
+![An MCP client calls six tools on the synthetic sample](outputs/maps/demo.gif)
+
+Recorded with `scripts/make_demo_gif.py`: a real MCP client calls the tools on the synthetic sample, and every line in the animation comes from the structured result the server returns.
+
 ## Tools
 
 | Tool | What it checks | Typical audit question |
@@ -55,6 +78,16 @@ The sample data in [`data/sample`](data/sample) is **fictional**: an 8,000 ha pr
 | Plots | 2 plots outside the strata (300 m and 800 m), 1 plot in the wrong stratum, 1 plot 20 m from the boundary, 1 pair of duplicated coordinates |
 | Forest loss 2015-2024 | **289 ha** inside the project (3.6 %), 100 % raster coverage |
 | CRS plan | All layers in EPSG:4326 and UTM zone 20; areas in equal-area, distances in EPSG:32720; UTM area distortion at the edge of the data **-0.05 %** |
+
+**How well it works.** The sample has eight problems planted on purpose (`scripts/make_sample_data.py`).
+
+| Check | Expected | Result |
+|---|---|---|
+| Strata overlap, declared vs. calculated area, overlap with the protected area | 3 planted problems | 3 found, no false alarms |
+| Plots outside the strata, in the wrong stratum, near the boundary, duplicated | 5 planted problems | 5 found, no false alarms |
+| Tests with known answers | 23 tests | 22 passed, 1 skipped (the STAC network test, off by default) |
+
+What the checks do not catch: a scene reported as 10 % cloudy can be fully cloudy over the project, because the cloud cover comes from the catalog; and a layer labelled with the wrong projected CRS (for example the neighbouring UTM zone) is not flagged, although `plan_crs` returns its WGS84 bounds so its location can be checked.
 
 One detail worth noting: the strata were drawn in UTM 20S as exactly 8,000 ha, but the equal-area measurement gives 8,004 ha. `plan_crs` predicts this before any measurement: the UTM area distortion at the edge of the data is -0.05 %. That is exactly why declared areas should state the CRS they were computed in.
 
